@@ -1,8 +1,5 @@
-// ============================================================
-//  THE ONLY LINE YOU NEED TO EDIT
-//  Paste your Apps Script web app URL (the one ending in /exec)
-//  between the quotes. Do NOT add ?page=admin here.
-// ============================================================
+// FYP Survey App Configuration
+
 window.APP_CONFIG = {
-  SCRIPT_URL: 'PASTE_YOUR_WEB_APP_URL_HERE'
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzWvwK_orBBkYkOz5Gz9qdvpM6Vj4Yd2Bx91qSHhmd6DSXp3Qt2I-3cCKxfqtaBSkmG/exec'
 };
