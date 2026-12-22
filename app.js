@@ -151,4 +151,56 @@
     $('installBtn').addEventListener('click', async () => {
       if (!deferredPrompt) return;
 
-      deferredPromp
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+
+      $('installBtn').hidden = true;
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    if ($('installBtn')) $('installBtn').hidden = true;
+    if ($('androidSteps')) $('androidSteps').hidden = true;
+  });
+
+  // Share public survey app link
+  const shareURL = location.origin + location.pathname;
+
+  if ($('shareBtn')) {
+    $('shareBtn').addEventListener('click', async () => {
+      const data = {
+        title: 'FYP Research Survey',
+        text: 'Please participate in our research survey on Optimal Project Selection in Construction Portfolio Management – COMSATS Abbottabad.',
+        url: shareURL
+      };
+
+      try {
+        if (navigator.share) {
+          await navigator.share(data);
+        } else {
+          await navigator.clipboard.writeText(shareURL);
+          $('shareBtn').textContent = 'Link copied!';
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          try {
+            await navigator.clipboard.writeText(shareURL);
+            $('shareBtn').textContent = 'Link copied!';
+          } catch (copyError) {
+            console.error('Sharing failed:', copyError);
+          }
+        }
+      }
+    });
+  }
+
+  // Register service worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .catch(error => console.error('Service worker:', error));
+    });
+  }
+
+})();
