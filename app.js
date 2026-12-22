@@ -1,10 +1,9 @@
-
 (function () {
   'use strict';
 
   const $ = id => document.getElementById(id);
 
-  // Google Apps Script public survey URL
+  // Google Apps Script URL
   const SCRIPT_URL = String(
     (window.APP_CONFIG || {}).SCRIPT_URL || ''
   ).trim();
@@ -13,29 +12,48 @@
     /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(SCRIPT_URL);
 
   // Configuration check
-  if (!validURL) {
-    if ($('notConfigured')) {
-      $('notConfigured').hidden = false;
-    }
+  if (!validURL && $('notConfigured')) {
+    $('notConfigured').hidden = false;
   }
 
-  // Public app: respondents should only see the survey button.
+  // Keep Admin Dashboard visible
   document.querySelectorAll('[data-open="admin"]').forEach(button => {
-    button.hidden = true;
+    button.hidden = false;
+    button.style.display = '';
   });
 
-  // Also hide any separate dashboard link.
   document.querySelectorAll('[data-admin]').forEach(element => {
-    element.hidden = true;
+    element.hidden = false;
+    element.style.display = '';
   });
 
-  // Open the actual Google survey directly.
+  // Add the Admin Dashboard button if the page has no visible one
+  (function ensureAdminButton() {
+    const surveyButton = document.querySelector('[data-open="survey"]');
+    if (!surveyButton) return;
+
+    const isVisible = element => element.getClientRects().length > 0;
+    const adminButtons = Array.from(
+      document.querySelectorAll('[data-open="admin"]')
+    );
+
+    if (adminButtons.some(isVisible)) return;
+    if (adminButtons.length > 0 && !isVisible(surveyButton)) return;
+
+    const adminButton = document.createElement('button');
+    adminButton.type = 'button';
+    adminButton.className = surveyButton.className;
+    adminButton.setAttribute('data-open', 'admin');
+    adminButton.textContent = 'Admin Dashboard';
+
+    surveyButton.insertAdjacentElement('afterend', adminButton);
+  })();
+
+  // Open public survey
   document.querySelectorAll('[data-open="survey"]').forEach(button => {
     button.addEventListener('click', function () {
       if (!validURL) {
-        if ($('notConfigured')) {
-          $('notConfigured').hidden = false;
-        }
+        if ($('notConfigured')) $('notConfigured').hidden = false;
         return;
       }
 
@@ -45,6 +63,23 @@
       }
 
       window.location.assign(SCRIPT_URL);
+    });
+  });
+
+  // Open password-protected Admin Dashboard
+  document.querySelectorAll('[data-open="admin"]').forEach(button => {
+    button.addEventListener('click', function () {
+      if (!validURL) {
+        if ($('notConfigured')) $('notConfigured').hidden = false;
+        return;
+      }
+
+      if (!navigator.onLine) {
+        if ($('offline')) $('offline').hidden = false;
+        return;
+      }
+
+      window.location.assign(SCRIPT_URL + '?page=admin');
     });
   });
 
@@ -116,56 +151,4 @@
     $('installBtn').addEventListener('click', async () => {
       if (!deferredPrompt) return;
 
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-
-      $('installBtn').hidden = true;
-    });
-  }
-
-  window.addEventListener('appinstalled', () => {
-    if ($('installBtn')) $('installBtn').hidden = true;
-    if ($('androidSteps')) $('androidSteps').hidden = true;
-  });
-
-  // Share the public survey app link
-  const shareURL = location.origin + location.pathname;
-
-  if ($('shareBtn')) {
-    $('shareBtn').addEventListener('click', async () => {
-      const data = {
-        title: 'FYP Research Survey',
-        text: 'Please participate in our research survey on Optimal Project Selection in Construction Portfolio Management – COMSATS Abbottabad.',
-        url: shareURL
-      };
-
-      try {
-        if (navigator.share) {
-          await navigator.share(data);
-        } else {
-          await navigator.clipboard.writeText(shareURL);
-          $('shareBtn').textContent = 'Link copied!';
-        }
-      } catch (error) {
-        if (error.name !== 'AbortError') {
-          try {
-            await navigator.clipboard.writeText(shareURL);
-            $('shareBtn').textContent = 'Link copied!';
-          } catch (copyError) {
-            console.error('Sharing failed:', copyError);
-          }
-        }
-      }
-    });
-  }
-
-  // Register service worker for the public app shell
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js')
-        .catch(error => console.error('Service worker:', error));
-    });
-  }
-
-})();
+      deferredPromp
